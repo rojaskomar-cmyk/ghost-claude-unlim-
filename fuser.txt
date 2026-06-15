@@ -1,0 +1,2 @@
+Cannot open /proc/net/unix: Permission denied
+Cannot open protocol file "/proc/net/tcp": Permission denied

@@ -1,0 +1,1764 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Admin Panel — Claude Unlimited API</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&family=Gochi+Hand&family=JetBrains+Mono:wght@400;500;600&display=swap');
+
+:root {
+  --bg: #0a0a0a;
+  --surface: #111113;
+  --surface2: #16161a;
+  --border: #1e1e24;
+  --border2: #2a2d35;
+  --text: #d4d4d8;
+  --dim: #71717a;
+  --dim2: #3f3f46;
+  --accent: #5cdb95;
+  --accent2: #379683;
+  --accent-glow: rgba(92,219,149,.12);
+  --pink: #ff6b9d;
+  --pink-dim: rgba(255,107,157,.12);
+  --cyan: #06d6a0;
+  --cyan-dim: rgba(6,214,160,.12);
+  --yellow: #ffd166;
+  --yellow-dim: rgba(255,209,102,.12);
+  --red: #ef4444;
+  --red-dim: rgba(239,68,68,.12);
+  --radius: 4px;
+  --radius-sm: 3px;
+  --transition: .15s ease;
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html { touch-action: manipulation; -ms-content-zooming: none; }
+
+body {
+  font-family: 'VT323', monospace;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+/* Scanline overlay */
+body::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background: repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(0,0,0,.02) 2px, rgba(0,0,0,.02) 4px);
+  pointer-events: none;
+  z-index: 9999;
+}
+
+::-webkit-scrollbar { width: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 0; }
+
+/* ─── Header ─── */
+.header {
+  background: var(--surface);
+  border-bottom: 2px solid var(--border);
+  padding: 0 1.5rem;
+  height: 52px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  position: sticky;
+  top: 0;
+  z-index: 100;
+}
+
+.header-left {
+  display: flex;
+  align-items: center;
+  gap: .75rem;
+}
+
+.logo {
+  width: 32px;
+  height: 32px;
+  background: var(--accent);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: 'Press Start 2P', monospace;
+  font-size: .55rem;
+  color: var(--bg);
+  box-shadow: 2px 2px 0 var(--accent2);
+}
+
+.header h1 {
+  font-family: 'Press Start 2P', monospace;
+  font-size: .6rem;
+  color: var(--accent);
+  text-shadow: 0 0 10px rgba(92,219,149,.3);
+  letter-spacing: 1px;
+}
+
+.header-right {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.status-pill {
+  display: flex;
+  align-items: center;
+  gap: .4rem;
+  padding: .25rem .6rem;
+  font-size: .9rem;
+  font-weight: 500;
+  border: 1px solid;
+}
+
+.status-pill.online {
+  border-color: var(--accent);
+  color: var(--accent);
+  background: var(--accent-glow);
+}
+
+.status-pill.offline {
+  border-color: var(--red);
+  color: var(--red);
+  background: var(--red-dim);
+}
+
+.status-dot {
+  width: 6px;
+  height: 6px;
+  background: currentColor;
+  animation: pulse 2s infinite;
+}
+
+@keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.3} }
+
+.btn-logout {
+  background: transparent;
+  border: 1px solid var(--border);
+  color: var(--dim);
+  padding: .3rem .7rem;
+  font-family: 'VT323', monospace;
+  font-size: .95rem;
+  cursor: pointer;
+  transition: var(--transition);
+}
+
+.btn-logout:hover {
+  border-color: var(--red);
+  color: var(--red);
+  background: var(--red-dim);
+}
+
+/* ─── Navigation ─── */
+.nav {
+  display: flex;
+  gap: 2px;
+  padding: .75rem 1.5rem 0;
+  max-width: 1200px;
+  margin: 0 auto;
+  border-bottom: 1px solid var(--border);
+}
+
+.nav-tab {
+  padding: .5rem .85rem;
+  font-family: 'Press Start 2P', monospace;
+  font-size: .45rem;
+  letter-spacing: 1px;
+  color: var(--dim);
+  cursor: pointer;
+  transition: var(--transition);
+  border: 1px solid transparent;
+  border-bottom: none;
+  background: transparent;
+  text-transform: uppercase;
+}
+
+.nav-tab:hover {
+  color: var(--text);
+  background: var(--surface);
+}
+
+.nav-tab.active {
+  color: var(--accent);
+  background: var(--surface);
+  border-color: var(--border);
+  box-shadow: 0 2px 0 var(--bg);
+}
+
+/* ─── Container ─── */
+.container {
+  padding: 1.25rem 1.5rem;
+  max-width: 1200px;
+  margin: 0 auto;
+}
+
+.tab-content { display: none; }
+.tab-content.active { display: block; }
+
+/* ─── Stats Cards ─── */
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: .75rem;
+  margin-bottom: 1.25rem;
+}
+
+.stat-card {
+  background: var(--surface);
+  border: 2px solid var(--border);
+  padding: 1rem;
+  position: relative;
+  box-shadow: 3px 3px 0 rgba(0,0,0,.3);
+  transition: var(--transition);
+}
+
+.stat-card:hover {
+  transform: translate(-2px, -2px);
+  box-shadow: 5px 5px 0 rgba(0,0,0,.3);
+}
+
+.stat-card .label {
+  font-family: 'Press Start 2P', monospace;
+  font-size: .4rem;
+  color: var(--dim);
+  letter-spacing: 1px;
+  margin-bottom: .5rem;
+  text-transform: uppercase;
+}
+
+.stat-card .value {
+  font-family: 'VT323', monospace;
+  font-size: 2rem;
+  font-weight: 400;
+  color: #fff;
+}
+
+.stat-card .value.green { color: var(--accent); }
+.stat-card .value.red { color: var(--red); }
+.stat-card .value.cyan { color: var(--cyan); }
+.stat-card .value.yellow { color: var(--yellow); }
+
+.stat-card .sub {
+  font-size: .95rem;
+  color: var(--dim);
+  margin-top: .15rem;
+}
+
+/* ─── Section ─── */
+.section {
+  background: var(--surface);
+  border: 2px solid var(--border);
+  margin-bottom: 1.25rem;
+  box-shadow: 3px 3px 0 rgba(0,0,0,.3);
+  overflow: hidden;
+}
+
+.section-header {
+  padding: .75rem 1rem;
+  border-bottom: 2px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: var(--surface2);
+}
+
+.section-header h2 {
+  font-family: 'Press Start 2P', monospace;
+  font-size: .5rem;
+  color: #fff;
+  letter-spacing: 1px;
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+}
+
+.section-header h2 .badge {
+  font-family: 'VT323', monospace;
+  font-size: .85rem;
+  padding: .1rem .4rem;
+  border: 1px solid;
+}
+
+.badge.live {
+  border-color: var(--accent);
+  color: var(--accent);
+  background: var(--accent-glow);
+  animation: pulse 2s infinite;
+}
+
+.badge.count {
+  border-color: var(--cyan);
+  color: var(--cyan);
+  background: var(--cyan-dim);
+}
+
+.section-header .actions {
+  display: flex;
+  gap: .4rem;
+  align-items: center;
+}
+
+/* ─── Live Feed ─── */
+.feed-body {
+  max-height: 350px;
+  overflow-y: auto;
+}
+
+.feed-row {
+  display: grid;
+  grid-template-columns: 75px 1fr 60px 70px 65px;
+  padding: .4rem 1rem;
+  font-size: 1.05rem;
+  border-bottom: 1px solid var(--border);
+  align-items: center;
+  transition: var(--transition);
+}
+
+.feed-row:hover { background: var(--surface2); }
+.feed-row:last-child { border-bottom: none; }
+
+.feed-row .time {
+  color: var(--dim);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: .75rem;
+}
+
+.feed-row .model {
+  color: var(--text);
+  font-weight: 500;
+}
+
+.feed-row .status {
+  font-family: 'Press Start 2P', monospace;
+  font-size: .35rem;
+  padding: .2rem .4rem;
+  border: 1px solid;
+  text-align: center;
+  letter-spacing: 1px;
+}
+
+.feed-row .status.ok {
+  border-color: var(--accent);
+  color: var(--accent);
+  background: var(--accent-glow);
+}
+
+.feed-row .status.err {
+  border-color: var(--red);
+  color: var(--red);
+  background: var(--red-dim);
+}
+
+.feed-row .latency {
+  color: var(--dim);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: .75rem;
+}
+
+.feed-row .key-label {
+  color: var(--dim);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: .75rem;
+}
+
+.feed-empty {
+  padding: 2.5rem;
+  text-align: center;
+  color: var(--dim2);
+  font-size: 1.1rem;
+}
+
+/* ─── API Key Cards ─── */
+.key-card {
+  padding: .85rem 1rem;
+  border-bottom: 1px solid var(--border);
+  transition: var(--transition);
+}
+
+.key-card:hover { background: var(--surface2); }
+.key-card:last-child { border-bottom: none; }
+
+.key-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: .4rem;
+  gap: .5rem;
+  flex-wrap: wrap;
+}
+
+.key-card-left {
+  display: flex;
+  align-items: center;
+  gap: .6rem;
+  flex: 1;
+  min-width: 0;
+}
+
+.key-status {
+  width: 8px;
+  height: 8px;
+  flex-shrink: 0;
+}
+
+.key-status.active {
+  background: var(--accent);
+  box-shadow: 0 0 8px rgba(92,219,149,.5);
+}
+
+.key-status.stopped {
+  background: var(--red);
+  box-shadow: 0 0 8px rgba(239,68,68,.5);
+}
+
+.key-name {
+  font-family: 'Press Start 2P', monospace;
+  font-size: .4rem;
+  color: #fff;
+  letter-spacing: 1px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.key-val {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: .8rem;
+  color: var(--accent);
+  background: var(--accent-glow);
+  padding: .15rem .5rem;
+  border: 1px solid rgba(92,219,149,.2);
+  white-space: nowrap;
+}
+
+.key-card-right {
+  display: flex;
+  gap: .3rem;
+  flex-shrink: 0;
+  flex-wrap: wrap;
+}
+
+.key-card-bottom {
+  display: flex;
+  align-items: center;
+  gap: .75rem;
+  padding-left: 1.1rem;
+  flex-wrap: wrap;
+}
+
+.key-meta {
+  font-size: .95rem;
+  color: var(--dim);
+  display: flex;
+  align-items: center;
+  gap: .3rem;
+}
+
+.key-meta .tag {
+  font-family: 'Press Start 2P', monospace;
+  font-size: .3rem;
+  padding: .15rem .35rem;
+  border: 1px solid;
+  letter-spacing: 1px;
+}
+
+.tag.rpm { border-color: var(--accent); color: var(--accent); background: var(--accent-glow); }
+.tag.rpd { border-color: var(--cyan); color: var(--cyan); background: var(--cyan-dim); }
+.tag.models { border-color: var(--yellow); color: var(--yellow); background: var(--yellow-dim); }
+.tag.requests { border-color: var(--accent); color: var(--accent); background: var(--accent-glow); }
+.tag.stopped-tag { border-color: var(--red); color: var(--red); background: var(--red-dim); }
+.tag.admin-tag { border-color: var(--pink); color: var(--pink); background: var(--pink-dim); }
+.tag.public-tag { border-color: var(--teal); color: var(--teal); background: rgba(0,255,204,.08); }
+.tag.mistral-tag { border-color: var(--yellow); color: var(--yellow); background: var(--yellow-dim); }
+
+/* ─── Buttons ─── */
+.btn {
+  padding: .35rem .7rem;
+  font-family: 'VT323', monospace;
+  font-size: 1rem;
+  cursor: pointer;
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--dim);
+  transition: var(--transition);
+  display: inline-flex;
+  align-items: center;
+  gap: .3rem;
+  white-space: nowrap;
+}
+
+.btn:hover { transform: translate(-1px, -1px); }
+.btn:active { transform: translate(1px, 1px); }
+
+.btn-primary {
+  background: var(--accent);
+  color: var(--bg);
+  border-color: var(--accent2);
+  box-shadow: 2px 2px 0 var(--accent2);
+  font-weight: 600;
+}
+
+.btn-primary:hover {
+  box-shadow: 3px 3px 0 var(--accent2);
+  background: #6ee7a7;
+}
+
+.btn-secondary {
+  border-color: var(--border2);
+  color: var(--text);
+}
+
+.btn-secondary:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.btn-danger {
+  border-color: var(--border2);
+  color: var(--dim);
+}
+
+.btn-danger:hover {
+  border-color: var(--red);
+  color: var(--red);
+  background: var(--red-dim);
+}
+
+.btn-stop {
+  border-color: var(--border2);
+  color: var(--dim);
+}
+
+.btn-stop:hover {
+  border-color: var(--yellow);
+  color: var(--yellow);
+  background: var(--yellow-dim);
+}
+
+.btn-activate {
+  border-color: var(--border2);
+  color: var(--dim);
+}
+
+.btn-activate:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+  background: var(--accent-glow);
+}
+
+.btn-copy {
+  border-color: var(--border2);
+  color: var(--dim);
+}
+
+.btn-copy:hover {
+  border-color: var(--cyan);
+  color: var(--cyan);
+  background: var(--cyan-dim);
+}
+
+.btn-copy.copied {
+  border-color: var(--accent);
+  color: var(--accent);
+  background: var(--accent-glow);
+}
+
+.btn-sm {
+  padding: .25rem .5rem;
+  font-size: .9rem;
+}
+
+/* ─── Pixel button (for CTA) ─── */
+.pixel-btn {
+  display: inline-block;
+  padding: 0;
+  border: none;
+  transform: rotate(-2deg);
+  transform-origin: center;
+  font-family: 'Gochi Hand', cursive;
+  text-decoration: none;
+  font-size: 16px;
+  cursor: pointer;
+  padding-bottom: 3px;
+  border-radius: 5px;
+  box-shadow: 0 3px 0 var(--accent2);
+  transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+  background-color: var(--accent);
+  margin: .4rem;
+}
+
+.pixel-btn span {
+  background: #f1f5f8;
+  display: block;
+  padding: 0.5rem 1.2rem;
+  border-radius: 5px;
+  border: 2px solid var(--accent2);
+  color: #0a0a0a;
+  font-weight: 600;
+}
+
+.pixel-btn:hover {
+  transform: rotate(0deg) translateY(-2px);
+  box-shadow: 0 5px 0 var(--accent2);
+}
+
+.pixel-btn:active {
+  transform: translateY(3px);
+  padding-bottom: 0px;
+  box-shadow: 0 0 0 var(--accent2);
+  outline: 0;
+}
+
+/* ─── Actions Bar ─── */
+.actions-bar {
+  display: flex;
+  gap: .5rem;
+  align-items: center;
+  flex-wrap: wrap;
+  padding: .75rem 1rem;
+  border-top: 2px solid var(--border);
+  background: var(--surface2);
+}
+
+.pending-badge {
+  font-size: 1rem;
+  color: var(--yellow);
+  display: flex;
+  align-items: center;
+  gap: .3rem;
+}
+
+.pending-badge .dot {
+  width: 6px;
+  height: 6px;
+  background: var(--yellow);
+  animation: pulse 1.5s infinite;
+}
+
+/* ─── Master Key / Admin Key ─── */
+.key-display-row {
+  display: flex;
+  align-items: center;
+  gap: .6rem;
+  padding: .75rem 1rem;
+  flex-wrap: wrap;
+}
+
+.key-display-row code {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: .85rem;
+  color: var(--accent);
+  background: var(--accent-glow);
+  padding: .35rem .6rem;
+  border: 1px solid rgba(92,219,149,.2);
+  flex: 1;
+  word-break: break-all;
+  min-width: 100px;
+}
+
+.key-display-row .key-label-tag {
+  font-family: 'Press Start 2P', monospace;
+  font-size: .35rem;
+  padding: .2rem .5rem;
+  border: 1px solid var(--pink);
+  color: var(--pink);
+  background: var(--pink-dim);
+  letter-spacing: 1px;
+}
+
+/* ─── Settings Grid ─── */
+.settings-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem;
+}
+
+.settings-group {
+  display: flex;
+  flex-direction: column;
+  gap: .6rem;
+}
+
+.setting-item {
+  display: flex;
+  flex-direction: column;
+  gap: .2rem;
+}
+
+.setting-item label {
+  font-family: 'Press Start 2P', monospace;
+  font-size: .35rem;
+  color: var(--dim);
+  letter-spacing: 1px;
+  text-transform: uppercase;
+}
+
+.setting-item input,
+.setting-item select,
+.setting-item textarea {
+  width: 100%;
+  padding: .45rem .6rem;
+  background: var(--bg);
+  border: 2px solid var(--border);
+  color: var(--text);
+  font-family: 'VT323', monospace;
+  font-size: 1.1rem;
+  outline: none;
+  transition: var(--transition);
+}
+
+.setting-item input:focus,
+.setting-item select:focus,
+.setting-item textarea:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px var(--accent-glow);
+}
+
+.setting-item textarea { resize: vertical; min-height: 50px; }
+.setting-item .hint { font-size: .85rem; color: var(--dim2); }
+
+.toggle-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: .4rem 0;
+}
+
+.toggle-row .label {
+  font-size: 1.05rem;
+  color: var(--text);
+}
+
+.toggle {
+  position: relative;
+  width: 36px;
+  height: 20px;
+  cursor: pointer;
+}
+
+.toggle input { opacity: 0; width: 0; height: 0; }
+
+.toggle .slider {
+  position: absolute;
+  inset: 0;
+  background: var(--border);
+  transition: var(--transition);
+}
+
+.toggle .slider:before {
+  content: '';
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  background: #fff;
+  left: 3px;
+  top: 3px;
+  transition: var(--transition);
+}
+
+.toggle input:checked + .slider { background: var(--accent); }
+.toggle input:checked + .slider:before { transform: translateX(16px); }
+
+/* ─── Modal ─── */
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,.8);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  z-index: 200;
+  padding: 1rem;
+}
+
+.modal-overlay.open { display: flex; }
+
+.modal {
+  background: var(--surface);
+  border: 2px solid var(--border);
+  box-shadow: 6px 6px 0 rgba(0,0,0,.5);
+  padding: 1.5rem;
+  width: 100%;
+  max-width: 460px;
+  max-height: 90vh;
+  overflow-y: auto;
+}
+
+.modal h3 {
+  font-family: 'Press Start 2P', monospace;
+  font-size: .5rem;
+  color: #fff;
+  margin-bottom: 1.25rem;
+  letter-spacing: 1px;
+}
+
+.modal label {
+  display: block;
+  font-family: 'Press Start 2P', monospace;
+  font-size: .35rem;
+  color: var(--dim);
+  margin-bottom: .2rem;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+}
+
+.modal input,
+.modal select,
+.modal textarea {
+  width: 100%;
+  padding: .5rem .65rem;
+  background: var(--bg);
+  border: 2px solid var(--border);
+  color: var(--text);
+  font-family: 'VT323', monospace;
+  font-size: 1.1rem;
+  outline: none;
+  margin-bottom: .75rem;
+  transition: var(--transition);
+}
+
+.modal input:focus,
+.modal select:focus,
+.modal textarea:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px var(--accent-glow);
+}
+
+.modal .modal-actions {
+  display: flex;
+  gap: .4rem;
+  justify-content: flex-end;
+  margin-top: .5rem;
+}
+
+/* ─── Toast ─── */
+.toast-container {
+  position: fixed;
+  bottom: 1.5rem;
+  right: 1.5rem;
+  z-index: 300;
+  display: flex;
+  flex-direction: column-reverse;
+  gap: .4rem;
+}
+
+.toast {
+  background: var(--surface2);
+  border: 2px solid var(--border);
+  color: #fff;
+  padding: .5rem 1rem;
+  font-family: 'VT323', monospace;
+  font-size: 1.05rem;
+  opacity: 0;
+  transform: translateY(10px);
+  transition: all .3s;
+  pointer-events: none;
+  box-shadow: 3px 3px 0 rgba(0,0,0,.3);
+}
+
+.toast.show { opacity: 1; transform: translateY(0); pointer-events: auto; }
+.toast.success { border-color: var(--accent); background: var(--accent-glow); }
+.toast.error { border-color: var(--red); background: var(--red-dim); }
+.toast.warning { border-color: var(--yellow); background: var(--yellow-dim); }
+
+/* ─── Empty State ─── */
+.empty-state {
+  padding: 2.5rem 1rem;
+  text-align: center;
+  color: var(--dim2);
+  font-size: 1.1rem;
+}
+
+/* ─── Responsive ─── */
+@media (max-width: 1024px) {
+  .stats-grid { grid-template-columns: repeat(2, 1fr); }
+  .settings-grid { grid-template-columns: 1fr; }
+}
+
+@media (max-width: 768px) {
+  .stats-grid { grid-template-columns: 1fr; }
+  .feed-row { grid-template-columns: 60px 1fr 50px; gap: .2rem; }
+  .feed-row .latency, .feed-row .key-label { display: none; }
+  .nav { overflow-x: auto; flex-wrap: nowrap; padding: .75rem 1rem 0; }
+  .container { padding: 1rem; }
+  .key-card-top { flex-direction: column; align-items: flex-start; }
+  .key-card-right { width: 100%; justify-content: flex-end; }
+  .header { padding: 0 1rem; }
+  .settings-grid { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+<body>
+
+<!-- Header -->
+<div class="header">
+  <div class="header-left">
+    <div class="logo">CU</div>
+    <h1>ADMIN PANEL</h1>
+  </div>
+  <div class="header-right">
+    <div class="status-pill offline" id="statusPill">
+      <span class="status-dot"></span>
+      <span id="statusLabel">...</span>
+    </div>
+    <button class="btn btn-logout" onclick="logout()">Logout</button>
+  </div>
+</div>
+
+<!-- Navigation -->
+<div class="nav">
+  <div class="nav-tab active" data-tab="overview" onclick="switchTab('overview')">Overview</div>
+  <div class="nav-tab" data-tab="api-keys" onclick="switchTab('api-keys')">API Keys</div>
+  <div class="nav-tab" data-tab="models" onclick="switchTab('models')">Models</div>
+  <div class="nav-tab" data-tab="settings" onclick="switchTab('settings')">Settings</div>
+</div>
+
+<div class="container">
+
+<!-- ═══════════════════════════════════════════════════════════════ -->
+<!-- TAB: Overview                                                    -->
+<!-- ═══════════════════════════════════════════════════════════════ -->
+<div class="tab-content active" id="tab-overview">
+
+  <!-- Stats Cards -->
+  <div class="stats-grid">
+    <div class="stat-card">
+      <div class="label">Total Requests</div>
+      <div class="value" id="totalReq">0</div>
+      <div class="sub" id="totalReqSub">No requests yet</div>
+    </div>
+    <div class="stat-card">
+      <div class="label">Success Rate</div>
+      <div class="value green" id="successRate">0%</div>
+      <div class="sub" id="successSub">0 successful</div>
+    </div>
+    <div class="stat-card">
+      <div class="label">Failures</div>
+      <div class="value red" id="failCount">0</div>
+      <div class="sub" id="failSub">0 failed</div>
+    </div>
+    <div class="stat-card">
+      <div class="label">Active Keys</div>
+      <div class="value cyan" id="activeKeys">0</div>
+      <div class="sub" id="activeKeysSub">0 total</div>
+    </div>
+  </div>
+
+  <!-- Admin / Master Key -->
+  <div class="section">
+    <div class="section-header">
+      <h2>Admin Key</h2>
+      <span style="font-size:.85rem;color:var(--dim)">No limits &middot; Full access</span>
+    </div>
+    <div class="key-display-row">
+      <span class="key-label-tag">ADMIN</span>
+      <code id="masterKey">&mdash;</code>
+      <button class="btn btn-copy btn-sm" onclick="copyKey('masterKey')" id="copyMasterBtn">Copy</button>
+      <button class="btn btn-secondary btn-sm" onclick="openChangeAdminKey()">Change</button>
+    </div>
+  </div>
+
+  <!-- Live Feed -->
+  <div class="section">
+    <div class="section-header">
+      <h2>Live Request Feed <span class="badge live">LIVE</span></h2>
+      <span style="font-size:.85rem;color:var(--dim)" id="lastTime">&mdash;</span>
+    </div>
+    <div class="feed-body" id="feedBody">
+      <div class="feed-empty">Waiting for requests...</div>
+    </div>
+  </div>
+
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════════ -->
+<!-- TAB: API Keys                                                    -->
+<!-- ═══════════════════════════════════════════════════════════════ -->
+<div class="tab-content" id="tab-api-keys">
+
+  <!-- Key Summary -->
+  <div class="stats-grid" style="grid-template-columns:repeat(5,1fr)">
+    <div class="stat-card">
+      <div class="label">Total Keys</div>
+      <div class="value" id="keyTotal">0</div>
+    </div>
+    <div class="stat-card">
+      <div class="label">Active</div>
+      <div class="value green" id="keyActive">0</div>
+    </div>
+    <div class="stat-card">
+      <div class="label">Stopped</div>
+      <div class="value red" id="keyStopped">0</div>
+    </div>
+    <div class="stat-card">
+      <div class="label">Mistral Keys</div>
+      <div class="value" style="color:var(--yellow)" id="keyMistral">0</div>
+    </div>
+    <div class="stat-card">
+      <div class="label">Public Keys</div>
+      <div class="value" style="color:var(--teal)" id="keyPublic">0</div>
+    </div>
+  </div>
+
+  <!-- API Keys List -->
+  <div class="section">
+    <div class="section-header">
+      <h2>API Keys <span class="badge count" id="keyCountBadge">0</span></h2>
+      <div class="actions">
+        <button class="btn btn-primary btn-sm" onclick="openAddKey()">+ Add Key</button>
+      </div>
+    </div>
+    <div id="keysBody">
+      <div class="empty-state">No API keys configured</div>
+    </div>
+    <div class="actions-bar">
+      <span class="pending-badge" id="pendingBadge"></span>
+      <div style="flex:1"></div>
+      <button class="btn btn-secondary btn-sm" onclick="applyChanges()" id="restartBtn">Restart &amp; Apply</button>
+    </div>
+  </div>
+
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════════ -->
+<!-- TAB: Models                                                      -->
+<!-- ═══════════════════════════════════════════════════════════════ -->
+<div class="tab-content" id="tab-models">
+
+  <div class="section">
+    <div class="section-header">
+      <h2>Claude Models <span class="badge count" id="modelCountBadge">0</span></h2>
+      <span style="font-size:.85rem;color:var(--dim)">Routes to Mistral backend</span>
+    </div>
+    <div id="modelsBody" style="padding:1.25rem">
+      <div style="color:var(--dim);font-size:1rem">Loading...</div>
+    </div>
+  </div>
+
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════════ -->
+<!-- TAB: Settings                                                    -->
+<!-- ═══════════════════════════════════════════════════════════════ -->
+<div class="tab-content" id="tab-settings">
+
+  <div class="section">
+    <div class="section-header">
+      <h2>Gateway Settings</h2>
+      <div class="actions">
+        <button class="btn btn-secondary btn-sm" onclick="resetSettings()">Reset</button>
+        <button class="btn btn-primary btn-sm" onclick="saveSettings()">Save</button>
+      </div>
+    </div>
+    <div style="padding:1.25rem">
+      <div class="settings-grid">
+        <div class="settings-group">
+          <div class="setting-item">
+            <label>Request Timeout (s)</label>
+            <input type="number" id="set_request_timeout" min="1">
+          </div>
+          <div class="setting-item">
+            <label>Max Retries</label>
+            <input type="number" id="set_max_retries" min="0" max="10">
+          </div>
+          <div class="setting-item">
+            <label>Max Parallel Requests</label>
+            <input type="number" id="set_max_parallel_requests" min="0">
+            <span class="hint">0 = unlimited</span>
+          </div>
+          <div class="setting-item">
+            <label>Routing Strategy</label>
+            <select id="set_routing_strategy">
+              <option value="least-busy">Least Busy</option>
+              <option value="simple-shuffle">Simple Shuffle</option>
+              <option value="round-robin">Round Robin</option>
+            </select>
+          </div>
+          <div class="setting-item">
+            <label>Global Rate Limit (RPM)</label>
+            <input type="number" id="set_rate_limit_global_rpm" min="0">
+            <span class="hint">0 = unlimited</span>
+          </div>
+        </div>
+        <div class="settings-group">
+          <div class="setting-item">
+            <label>"Demo Ended" Message</label>
+            <textarea id="set_demo_ended_message" rows="2"></textarea>
+            <span class="hint">Shown when a stopped key is used</span>
+          </div>
+          <div class="toggle-row">
+            <span class="label">Drop Unknown Params</span>
+            <label class="toggle"><input type="checkbox" id="set_drop_params"><span class="slider"></span></label>
+          </div>
+          <div class="toggle-row">
+            <span class="label">Verbose Logging</span>
+            <label class="toggle"><input type="checkbox" id="set_verbose_logging"><span class="slider"></span></label>
+          </div>
+          <div class="toggle-row">
+            <span class="label">Auto-Restart on Key Change</span>
+            <label class="toggle"><input type="checkbox" id="set_auto_restart_on_key_change"><span class="slider"></span></label>
+          </div>
+          <div class="toggle-row">
+            <span class="label">CORS Enabled</span>
+            <label class="toggle"><input type="checkbox" id="set_cors_enabled"><span class="slider"></span></label>
+          </div>
+          <div class="setting-item">
+            <label>CORS Origins</label>
+            <input type="text" id="set_cors_origins" placeholder="*">
+          </div>
+          <div class="toggle-row">
+            <span class="label">Cache Enabled</span>
+            <label class="toggle"><input type="checkbox" id="set_cache_enabled"><span class="slider"></span></label>
+          </div>
+          <div class="setting-item">
+            <label>Cache TTL (s)</label>
+            <input type="number" id="set_cache_ttl" min="0">
+          </div>
+          <div class="setting-item">
+            <label>Health Check Interval (s)</label>
+            <input type="number" id="set_health_check_interval" min="5">
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- System Info -->
+  <div class="section">
+    <div class="section-header">
+      <h2>System Info</h2>
+      <button class="btn btn-secondary btn-sm" onclick="loadSystemInfo()">Refresh</button>
+    </div>
+    <div id="systemInfo" style="padding:1rem">
+      <div style="color:var(--dim);font-size:1rem">Loading...</div>
+    </div>
+  </div>
+
+</div>
+
+</div>
+
+<!-- Add Key Modal -->
+<div class="modal-overlay" id="addKeyModal">
+  <div class="modal">
+    <h3>ADD NEW API KEY</h3>
+    <label>Key Type</label>
+    <select id="newKeyType" onchange="onKeyTypeChange()" style="width:100%;padding:.55rem;background:var(--bg);border:1px solid var(--border);border-radius:6px;color:var(--text);font-size:.9rem">
+      <option value="public">Public Key (sk-ghost-...) — for API users</option>
+      <option value="mistral">Mistral Key — upstream provider key</option>
+    </select>
+    <div id="publicKeySection">
+      <label>Key Value</label>
+      <div style="display:flex;gap:.5rem">
+        <input id="newKeyValue" type="text" placeholder="Auto-generated sk-ghost-..." style="flex:1" readonly>
+        <button class="btn btn-secondary btn-sm" onclick="generateKeyFormat()">Generate</button>
+      </div>
+    </div>
+    <div id="mistralKeySection" style="display:none">
+      <label>Mistral API Key</label>
+      <input id="newKeyMistralValue" type="text" placeholder="Paste your Mistral API key">
+    </div>
+    <label>Label</label>
+    <input id="newKeyLabel" type="text" placeholder="e.g. Production Key">
+    <label>Rate Limit (RPM) — public keys only</label>
+    <input id="newKeyRPM" type="number" value="0" min="0" placeholder="0 = unlimited">
+    <label>Rate Limit (RPD) — public keys only</label>
+    <input id="newKeyRPD" type="number" value="0" min="0" placeholder="0 = unlimited">
+    <label>Allowed Models (comma-separated, empty = all)</label>
+    <input id="newKeyModels" type="text" placeholder="e.g. claude-sonnet-4-6, claude-opus-4-7">
+    <div class="modal-actions">
+      <button class="btn btn-secondary" onclick="closeAddKey()">Cancel</button>
+      <button class="btn btn-primary" onclick="submitAddKey()">Add Key</button>
+    </div>
+  </div>
+</div>
+
+<!-- Edit Key Modal -->
+<div class="modal-overlay" id="editKeyModal">
+  <div class="modal">
+    <h3>EDIT API KEY</h3>
+    <input type="hidden" id="editKeyId">
+    <label>Label</label>
+    <input id="editKeyLabel" type="text" placeholder="Key label">
+    <label>Rate Limit (RPM)</label>
+    <input id="editKeyRPM" type="number" min="0" placeholder="0 = unlimited">
+    <label>Rate Limit (RPD)</label>
+    <input id="editKeyRPD" type="number" min="0" placeholder="0 = unlimited">
+    <label>Allowed Models (comma-separated, empty = all)</label>
+    <input id="editKeyModels" type="text" placeholder="e.g. claude-sonnet-4-6">
+    <div class="modal-actions">
+      <button class="btn btn-secondary" onclick="closeEditKey()">Cancel</button>
+      <button class="btn btn-primary" onclick="submitEditKey()">Save</button>
+    </div>
+  </div>
+</div>
+
+<!-- Change Admin Key Modal -->
+<div class="modal-overlay" id="changeAdminModal">
+  <div class="modal">
+    <h3>CHANGE ADMIN KEY</h3>
+    <label>New Admin Key</label>
+    <input id="newAdminKey" type="text" placeholder="Enter new admin key">
+    <div class="modal-actions">
+      <button class="btn btn-secondary" onclick="closeChangeAdminKey()">Cancel</button>
+      <button class="btn btn-primary" onclick="submitChangeAdminKey()">Change</button>
+    </div>
+  </div>
+</div>
+
+<!-- Toast Container -->
+<div class="toast-container" id="toastContainer"></div>
+
+<script>
+// ─── State ──────────────────────────────────────────────
+let statsSSE = null;
+let keysSSE = null;
+let pendingChanges = 0;
+let currentSettings = {};
+let currentKeys = [];
+let keyValues = {}; // Cache for full key values (for copy)
+
+// ─── Helpers ─────────────────────────────────────────────
+function $(id) { return document.getElementById(id) }
+
+function toast(msg, type = '') {
+  const container = $('toastContainer');
+  const el = document.createElement('div');
+  el.className = 'toast' + (type ? ' ' + type : '');
+  el.textContent = msg;
+  container.appendChild(el);
+  requestAnimationFrame(() => el.classList.add('show'));
+  setTimeout(() => {
+    el.classList.remove('show');
+    setTimeout(() => el.remove(), 300);
+  }, 3000);
+}
+
+async function api(path, opts = {}) {
+  const r = await fetch(path, opts);
+  if (r.status === 401) { window.location.href = '/dashboard/login'; return null; }
+  return r;
+}
+
+function fmtTime(iso) {
+  if (!iso) return '—';
+  try { return new Date(iso).toLocaleTimeString() } catch { return iso }
+}
+
+function fmtTimeAgo(iso) {
+  if (!iso) return 'Never';
+  try {
+    const diff = Date.now() - new Date(iso).getTime();
+    if (diff < 60000) return 'Just now';
+    if (diff < 3600000) return Math.floor(diff / 60000) + 'm ago';
+    if (diff < 86400000) return Math.floor(diff / 3600000) + 'h ago';
+    return Math.floor(diff / 86400000) + 'd ago';
+  } catch { return iso }
+}
+
+function fmtNumber(n) {
+  if (n >= 1000000) return (n / 1000000).toFixed(1) + 'M';
+  if (n >= 1000) return (n / 1000).toFixed(1) + 'K';
+  return n.toLocaleString();
+}
+
+// ─── Copy Key ────────────────────────────────────────────
+async function copyKey(sourceId) {
+  let value = '';
+  if (sourceId === 'masterKey') {
+    value = $('masterKey').textContent;
+  } else {
+    // sourceId is the key id — fetch full value
+    if (keyValues[sourceId]) {
+      value = keyValues[sourceId];
+    } else {
+      const r = await api(`/api/keys/${sourceId}/value`);
+      if (!r) return;
+      const d = await r.json();
+      value = d.value;
+      keyValues[sourceId] = value;
+    }
+  }
+  if (value && value !== '—') {
+    navigator.clipboard.writeText(value).then(() => toast('Key copied!', 'success')).catch(() => toast('Copy failed', 'error'));
+  }
+}
+
+// ─── Tab Navigation ──────────────────────────────────────
+function switchTab(tab) {
+  document.querySelectorAll('.nav-tab').forEach(t => t.classList.toggle('active', t.dataset.tab === tab));
+  document.querySelectorAll('.tab-content').forEach(t => t.classList.toggle('active', t.id === 'tab-' + tab));
+  if (tab === 'settings') loadSettings();
+  if (tab === 'api-keys') loadKeys();
+  if (tab === 'models') loadModels();
+}
+
+// ─── Stats ────────────────────────────────────────────────
+function updateStats(snap) {
+  $('totalReq').textContent = fmtNumber(snap.total_requests);
+  $('totalReqSub').textContent = snap.total_requests === 0 ? 'No requests yet' : 'Last: ' + fmtTimeAgo(snap.last_request_time);
+  $('successRate').textContent = snap.success_rate + '%';
+  $('successSub').textContent = (snap.success_count || 0).toLocaleString() + ' successful';
+  $('failCount').textContent = fmtNumber(snap.failure_count);
+  $('failSub').textContent = (snap.failure_count || 0).toLocaleString() + ' failed';
+  $('lastTime').textContent = snap.last_request_time ? fmtTime(snap.last_request_time) : '—';
+
+  if (snap.key_summary) {
+    $('activeKeys').textContent = snap.key_summary.active_keys || 0;
+    $('activeKeysSub').textContent = (snap.key_summary.total_keys || 0) + ' total';
+  }
+
+  renderFeed(snap.recent_requests || []);
+}
+
+function renderFeed(reqs) {
+  const body = $('feedBody');
+  if (!reqs.length) {
+    body.innerHTML = '<div class="feed-empty">Waiting for requests...</div>';
+    return;
+  }
+  const recent = reqs.slice().reverse().slice(0, 50);
+  body.innerHTML = recent.map(r => {
+    const ok = r.status === 'success';
+    // Show Claude model names, not Mistral
+    let modelDisplay = r.model || '?';
+    return `<div class="feed-row">
+      <span class="time">${fmtTime(r.time)}</span>
+      <span class="model">${modelDisplay}</span>
+      <span class="status ${ok ? 'ok' : 'err'}">${ok ? 'OK' : 'ERR'}</span>
+      <span class="latency">${ok ? (r.latency_ms || 0).toFixed(0) + 'ms' : (r.error || '').slice(0, 18)}</span>
+      <span class="key-label">${r.key || ''}</span>
+    </div>`;
+  }).join('');
+}
+
+// ─── Keys ─────────────────────────────────────────────────
+async function loadKeys() {
+  const r = await api('/api/keys'); if (!r) return;
+  const d = await r.json();
+  pendingChanges = d.pending_changes || 0;
+  currentKeys = d.keys || [];
+  renderKeys(currentKeys);
+  updatePending();
+  updateKeySummary(currentKeys);
+}
+
+function updateKeySummary(keys) {
+  const total = keys.length;
+  const active = keys.filter(k => k.status === 'active').length;
+  const stopped = total - active;
+  const mistral = keys.filter(k => (k.type || 'mistral') === 'mistral').length;
+  const pub = keys.filter(k => k.type === 'public').length;
+  $('keyTotal').textContent = total;
+  $('keyActive').textContent = active;
+  $('keyStopped').textContent = stopped;
+  $('keyMistral').textContent = mistral;
+  $('keyPublic').textContent = pub;
+  $('keyCountBadge').textContent = total;
+  $('activeKeys').textContent = active;
+  $('activeKeysSub').textContent = total + ' total';
+}
+
+function renderKeys(keys) {
+  const body = $('keysBody');
+  if (!keys.length) {
+    body.innerHTML = '<div class="empty-state">No API keys configured</div>';
+    return;
+  }
+  body.innerHTML = keys.map(k => {
+    const isActive = k.status === 'active';
+    const statusClass = isActive ? 'active' : 'stopped';
+    const toggleBtn = isActive
+      ? `<button class="btn btn-stop btn-sm" onclick="stopKey('${k.id}')">Stop</button>`
+      : `<button class="btn btn-activate btn-sm" onclick="activateKey('${k.id}')">Start</button>`;
+
+    const keyType = k.type || 'mistral';
+    const typeTag = keyType === 'public'
+      ? `<span class="tag public-tag">PUBLIC</span>`
+      : `<span class="tag mistral-tag">MISTRAL</span>`;
+    const modelsTag = k.allowed_models && k.allowed_models.length
+      ? `<span class="tag models">${k.allowed_models.length} MODELS</span>` : '';
+    const rpmTag = k.rate_limit_rpm > 0 ? `<span class="tag rpm">${k.rate_limit_rpm} RPM</span>` : '';
+    const rpdTag = k.rate_limit_rpd > 0 ? `<span class="tag rpd">${k.rate_limit_rpd} RPD</span>` : '';
+    const reqTag = k.request_count > 0 ? `<span class="tag requests">${fmtNumber(k.request_count)} REQ</span>` : '';
+    const stoppedTag = !isActive ? `<span class="tag stopped-tag">STOPPED</span>` : '';
+
+    return `<div class="key-card">
+      <div class="key-card-top">
+        <div class="key-card-left">
+          <div class="key-status ${statusClass}"></div>
+          <span class="key-name">${k.label || 'API KEY'}</span>
+          <span class="key-val">${k.value_masked}</span>
+          ${typeTag}${stoppedTag}
+        </div>
+        <div class="key-card-right">
+          <button class="btn btn-copy btn-sm" onclick="copyKey('${k.id}')" title="Copy full key">Copy</button>
+          <button class="btn btn-secondary btn-sm" onclick="openEditKey('${k.id}')" title="Edit">Edit</button>
+          ${toggleBtn}
+          <button class="btn btn-danger btn-sm" onclick="deleteKey('${k.id}')">Delete</button>
+        </div>
+      </div>
+      <div class="key-card-bottom">
+        <span class="key-meta">${isActive ? 'Active' : 'Stopped'} &middot; Added ${fmtTimeAgo(k.added_at)}</span>
+        ${k.last_used ? `<span class="key-meta">Last used ${fmtTimeAgo(k.last_used)}</span>` : ''}
+        ${rpmTag}${rpdTag}${modelsTag}${reqTag}
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function updatePending() {
+  const badge = $('pendingBadge');
+  if (pendingChanges > 0) {
+    badge.innerHTML = `<span class="dot"></span>${pendingChanges} pending`;
+  } else {
+    badge.innerHTML = '';
+  }
+}
+
+// ─── Key Actions ──────────────────────────────────────────
+function openAddKey() {
+  $('addKeyModal').classList.add('open');
+  $('newKeyType').value = 'public';
+  onKeyTypeChange();
+  generateKeyFormat();
+}
+
+function onKeyTypeChange() {
+  const type = $('newKeyType').value;
+  $('publicKeySection').style.display = type === 'public' ? 'block' : 'none';
+  $('mistralKeySection').style.display = type === 'mistral' ? 'block' : 'none';
+  if (type === 'public') {
+    $('newKeyLabel').placeholder = 'e.g. User Key';
+    if (!$('newKeyValue').value.startsWith('sk-ghost-')) generateKeyFormat();
+  } else {
+    $('newKeyLabel').placeholder = 'e.g. Mistral Production Key';
+  }
+}
+
+function generateKeyFormat() {
+  const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
+  let random = '';
+  const array = new Uint8Array(32);
+  crypto.getRandomValues(array);
+  for (let i = 0; i < 32; i++) {
+    random += chars[array[i] % chars.length];
+  }
+  $('newKeyValue').value = 'sk-ghost-' + random;
+  if (!$('newKeyLabel').value.trim()) {
+    $('newKeyLabel').value = 'Public API Key';
+  }
+}
+
+function closeAddKey() {
+  $('addKeyModal').classList.remove('open');
+  $('newKeyValue').value = '';
+  $('newKeyMistralValue').value = '';
+  $('newKeyLabel').value = '';
+  $('newKeyRPM').value = '0';
+  $('newKeyRPD').value = '0';
+  $('newKeyModels').value = '';
+}
+
+async function submitAddKey() {
+  const type = $('newKeyType').value;
+  const val = type === 'public' ? $('newKeyValue').value.trim() : $('newKeyMistralValue').value.trim();
+  const lbl = $('newKeyLabel').value.trim();
+  const rpm = parseInt($('newKeyRPM').value) || 0;
+  const rpd = parseInt($('newKeyRPD').value) || 0;
+  const modelsStr = $('newKeyModels').value.trim();
+  const models = modelsStr ? modelsStr.split(',').map(s => s.trim()).filter(Boolean) : [];
+
+  if (!val) { toast('Key value is required', 'error'); return; }
+
+  const r = await api('/api/keys', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ value: val, label: lbl, type: type, rate_limit_rpm: rpm, rate_limit_rpd: rpd, allowed_models: models })
+  });
+  if (!r) return;
+  closeAddKey();
+  loadKeys();
+  toast(type === 'public' ? 'Public key generated' : 'Mistral key added', 'success');
+}
+
+async function deleteKey(id) {
+  if (!confirm('Delete this API key? This will revoke the key completely.')) return;
+  const r = await api(`/api/keys/${id}`, { method: 'DELETE' }); if (!r) return;
+  delete keyValues[id];
+  loadKeys();
+  toast('Key deleted and revoked', 'success');
+}
+
+async function stopKey(id) {
+  if (!confirm('Stop this API key? Users will see "Demo Ended" when trying to use it.')) return;
+  const r = await api(`/api/keys/${id}/stop`, { method: 'POST' }); if (!r) return;
+  loadKeys();
+  toast('Key stopped — "Demo Ended"', 'warning');
+}
+
+async function activateKey(id) {
+  const r = await api(`/api/keys/${id}/activate`, { method: 'POST' }); if (!r) return;
+  loadKeys();
+  toast('Key activated', 'success');
+}
+
+function openEditKey(id) {
+  const key = currentKeys.find(k => k.id === id);
+  if (!key) return;
+  $('editKeyId').value = id;
+  $('editKeyLabel').value = key.label || '';
+  $('editKeyRPM').value = key.rate_limit_rpm || 0;
+  $('editKeyRPD').value = key.rate_limit_rpd || 0;
+  $('editKeyModels').value = (key.allowed_models || []).join(', ');
+  $('editKeyModal').classList.add('open');
+  $('editKeyLabel').focus();
+}
+
+function closeEditKey() {
+  $('editKeyModal').classList.remove('open');
+}
+
+async function submitEditKey() {
+  const id = $('editKeyId').value;
+  const label = $('editKeyLabel').value.trim();
+  const rpm = parseInt($('editKeyRPM').value) || 0;
+  const rpd = parseInt($('editKeyRPD').value) || 0;
+  const modelsStr = $('editKeyModels').value.trim();
+  const models = modelsStr ? modelsStr.split(',').map(s => s.trim()).filter(Boolean) : [];
+
+  const r = await api(`/api/keys/${id}`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ label, rate_limit_rpm: rpm, rate_limit_rpd: rpd, allowed_models: models })
+  });
+  if (!r) return;
+  closeEditKey();
+  loadKeys();
+  toast('Key updated', 'success');
+}
+
+function openChangeAdminKey() {
+  $('changeAdminModal').classList.add('open');
+  $('newAdminKey').value = '';
+  $('newAdminKey').focus();
+}
+
+function closeChangeAdminKey() {
+  $('changeAdminModal').classList.remove('open');
+}
+
+async function submitChangeAdminKey() {
+  const newKey = $('newAdminKey').value.trim();
+  if (!newKey) { toast('Key is required', 'error'); return; }
+  if (newKey.length < 4) { toast('Key must be at least 4 characters', 'error'); return; }
+  const r = await api('/api/admin-key', {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ key: newKey })
+  });
+  if (!r) return;
+  closeChangeAdminKey();
+  $('masterKey').textContent = newKey;
+  toast('Admin key changed', 'success');
+}
+
+async function applyChanges() {
+  if (pendingChanges === 0) { toast('No pending changes', 'warning'); return; }
+  const r = await api('/api/config/restart', { method: 'POST' }); if (!r) return;
+  const d = await r.json();
+  toast(d.message || 'Changes applied', 'success');
+  loadKeys();
+}
+
+// ─── Settings ─────────────────────────────────────────────
+async function loadSettings() {
+  const r = await api('/api/settings'); if (!r) return;
+  currentSettings = await r.json();
+  populateSettings(currentSettings);
+}
+
+function populateSettings(s) {
+  $('set_request_timeout').value = s.request_timeout || 600;
+  $('set_max_retries').value = s.max_retries || 2;
+  $('set_max_parallel_requests').value = s.max_parallel_requests || 0;
+  $('set_routing_strategy').value = s.routing_strategy || 'least-busy';
+  $('set_rate_limit_global_rpm').value = s.rate_limit_global_rpm || 0;
+  $('set_demo_ended_message').value = s.demo_ended_message || '';
+  $('set_drop_params').checked = !!s.drop_params;
+  $('set_verbose_logging').checked = !!s.verbose_logging;
+  $('set_auto_restart_on_key_change').checked = !!s.auto_restart_on_key_change;
+  $('set_cors_enabled').checked = !!s.cors_enabled;
+  $('set_cors_origins').value = s.cors_origins || '*';
+  $('set_cache_enabled').checked = !!s.cache_enabled;
+  $('set_cache_ttl').value = s.cache_ttl || 300;
+  $('set_health_check_interval').value = s.health_check_interval || 30;
+}
+
+async function saveSettings() {
+  const data = {
+    request_timeout: parseInt($('set_request_timeout').value) || 600,
+    max_retries: parseInt($('set_max_retries').value) || 2,
+    max_parallel_requests: parseInt($('set_max_parallel_requests').value) || 0,
+    routing_strategy: $('set_routing_strategy').value,
+    rate_limit_global_rpm: parseInt($('set_rate_limit_global_rpm').value) || 0,
+    demo_ended_message: $('set_demo_ended_message').value,
+    drop_params: $('set_drop_params').checked,
+    verbose_logging: $('set_verbose_logging').checked,
+    auto_restart_on_key_change: $('set_auto_restart_on_key_change').checked,
+    cors_enabled: $('set_cors_enabled').checked,
+    cors_origins: $('set_cors_origins').value,
+    cache_enabled: $('set_cache_enabled').checked,
+    cache_ttl: parseInt($('set_cache_ttl').value) || 300,
+    health_check_interval: parseInt($('set_health_check_interval').value) || 30,
+  };
+  const r = await api('/api/settings', {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(data)
+  });
+  if (!r) return;
+  toast('Settings saved', 'success');
+}
+
+async function resetSettings() {
+  if (!confirm('Reset all settings to defaults?')) return;
+  const r = await api('/api/settings/reset', { method: 'POST' }); if (!r) return;
+  const d = await r.json();
+  currentSettings = d.settings || {};
+  populateSettings(currentSettings);
+  toast('Settings reset', 'success');
+}
+
+// ─── System Info ──────────────────────────────────────────
+async function loadSystemInfo() {
+  const r = await api('/api/system'); if (!r) return;
+  const d = await r.json();
+  const uptimeH = Math.floor(d.uptime_seconds / 3600);
+  const uptimeM = Math.floor((d.uptime_seconds % 3600) / 60);
+  $('systemInfo').innerHTML = `
+    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:.75rem;font-size:1.05rem">
+      <div><span style="color:var(--dim);font-size:.85rem;display:block">Platform</span><span style="font-weight:500">${d.platform || '—'}</span></div>
+      <div><span style="color:var(--dim);font-size:.85rem;display:block">Python</span><span style="font-weight:500">${d.python_version || '—'}</span></div>
+      <div><span style="color:var(--dim);font-size:.85rem;display:block">Uptime</span><span style="font-weight:500">${uptimeH}h ${uptimeM}m</span></div>
+      <div><span style="color:var(--dim);font-size:.85rem;display:block">Process</span><span style="font-weight:500;color:${d.process_running ? 'var(--accent)' : 'var(--red)'}">${d.process_running ? 'Running' : 'Stopped'}</span></div>
+      <div><span style="color:var(--dim);font-size:.85rem;display:block">PID</span><span style="font-weight:500;font-family:'JetBrains Mono',monospace">${d.pid || '—'}</span></div>
+      <div><span style="color:var(--dim);font-size:.85rem;display:block">Total Requests</span><span style="font-weight:500">${(d.stats_summary?.total_requests || 0).toLocaleString()}</span></div>
+    </div>`;
+}
+
+// ─── Models ─────────────────────────────────────────────
+async function loadModels() {
+  try {
+    const r = await fetch('/api/models');
+    const d = await r.json();
+    const body = $('modelsBody');
+    const models = d.models || [];
+    $('modelCountBadge').textContent = models.length;
+    if (!models.length) {
+      body.innerHTML = '<div style="color:var(--dim);font-size:1rem">No models available</div>';
+      return;
+    }
+    body.innerHTML = `<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:.5rem">
+      ${models.map(m => `<div style="display:flex;align-items:center;gap:.5rem;padding:.6rem .85rem;background:var(--bg);border:1px solid var(--border);border-radius:8px;font-family:'JetBrains Mono',monospace;font-size:.78rem;color:var(--text);transition:.2s;cursor:default" onmouseover="this.style.borderColor='var(--accent)';this.style.background='var(--accent-glow)'" onmouseout="this.style.borderColor='var(--border)';this.style.background='var(--bg)'"><span style="width:6px;height:6px;border-radius:50%;background:var(--green);flex-shrink:0"></span>${m}</div>`).join('')}
+    </div>`;
+  } catch {
+    $('modelsBody').innerHTML = '<div style="color:var(--dim);font-size:1rem">Failed to load models</div>';
+  }
+}
+
+// ─── Status Check ─────────────────────────────────────────
+async function checkStatus() {
+  const r = await api('/api/config/status'); if (!r) return;
+  const d = await r.json();
+  const pill = $('statusPill');
+  const lbl = $('statusLabel');
+  if (d.litellm_running) {
+    pill.className = 'status-pill online';
+    lbl.textContent = 'Online';
+  } else {
+    pill.className = 'status-pill offline';
+    lbl.textContent = 'Offline';
+  }
+  if (d.master_key) $('masterKey').textContent = d.master_key;
+}
+
+// ─── SSE Connections ──────────────────────────────────────
+function connectStatsSSE() {
+  if (statsSSE) statsSSE.close();
+  statsSSE = new EventSource('/api/stats/stream');
+  statsSSE.onmessage = e => {
+    try { updateStats(JSON.parse(e.data)) } catch {}
+  };
+  statsSSE.onerror = () => { statsSSE.close(); setTimeout(connectStatsSSE, 3000); };
+}
+
+function connectKeysSSE() {
+  if (keysSSE) keysSSE.close();
+  keysSSE = new EventSource('/api/keys/stream');
+  keysSSE.onmessage = e => {
+    try {
+      const d = JSON.parse(e.data);
+      currentKeys = d.keys || [];
+      pendingChanges = d.pending_changes || 0;
+      renderKeys(currentKeys);
+      updateKeySummary(currentKeys);
+      updatePending();
+      if (d.summary) {
+        $('activeKeys').textContent = d.summary.active_keys || 0;
+        $('activeKeysSub').textContent = (d.summary.total_keys || 0) + ' total';
+      }
+      if (d.admin_key) {
+        $('masterKey').textContent = d.admin_key;
+      }
+    } catch {}
+  };
+  keysSSE.onerror = () => { keysSSE.close(); setTimeout(connectKeysSSE, 3000); };
+}
+
+// ─── Logout ───────────────────────────────────────────────
+async function logout() {
+  await api('/api/logout', { method: 'POST' });
+  window.location.href = '/dashboard/login';
+}
+
+// ─── Init ─────────────────────────────────────────────────
+(async () => {
+  const r = await api('/api/stats'); if (!r) return;
+  updateStats(await r.json());
+  loadKeys();
+  checkStatus();
+  setInterval(checkStatus, 10000);
+  connectStatsSSE();
+  connectKeysSSE();
+  connectSettingsSSE();
+})();
+
+// ─── Settings SSE ────────────────────────────────────────
+let settingsSSE = null;
+function connectSettingsSSE() {
+  if (settingsSSE) settingsSSE.close();
+  settingsSSE = new EventSource('/api/settings/stream');
+  settingsSSE.onmessage = e => {
+    try {
+      const d = JSON.parse(e.data);
+      currentSettings = d;
+      // Only update if user is on settings tab and not actively editing
+      const settingsTab = document.getElementById('tab-settings');
+      if (settingsTab && settingsTab.classList.contains('active')) {
+        const activeEl = document.activeElement;
+        const isEditing = activeEl && (activeEl.tagName === 'INPUT' || activeEl.tagName === 'TEXTAREA' || activeEl.tagName === 'SELECT');
+        if (!isEditing) {
+          populateSettings(d);
+        }
+      }
+    } catch {}
+  };
+  settingsSSE.onerror = () => { settingsSSE.close(); setTimeout(connectSettingsSSE, 5000); };
+}
+</script>
+</body>
+</html>

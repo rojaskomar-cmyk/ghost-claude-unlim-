@@ -1,0 +1,654 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Claude Unlimited API</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap');
+
+:root {
+  --bg: #0a0b0f;
+  --surface: #12131a;
+  --surface2: #181922;
+  --border: #1f2130;
+  --border2: #2a2d42;
+  --text: #e4e4e7;
+  --dim: #71717a;
+  --dim2: #52525b;
+  --accent: #6366f1;
+  --accent-h: #4f46e5;
+  --accent-glow: rgba(99,102,241,.15);
+  --green: #22c55e;
+  --green-dim: rgba(34,197,94,.12);
+  --red: #ef4444;
+  --red-dim: rgba(239,68,68,.12);
+  --cyan: #06b6d4;
+  --purple: #a855f7;
+  --pink: #ff00cc;
+  --teal: #00ffcc;
+  --blue: #3300ff;
+  --pixel: 'Press Start 2P', monospace;
+  --ui: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --mono: 'JetBrains Mono', monospace;
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html { touch-action: manipulation; -ms-content-zooming: none; }
+
+body {
+  font-family: var(--ui);
+  color: var(--text);
+  min-height: 100vh;
+  overflow-x: hidden;
+  background: var(--bg);
+}
+
+/* Cyberpunk animated background */
+.cyber-bg {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  background:
+    radial-gradient(circle at 100% 50%, #ff00cc 0% 2%, #00ffcc 3% 5%, transparent 6%),
+    radial-gradient(circle at 0% 50%, #ff00cc 0% 2%, #00ffcc 3% 5%, transparent 6%),
+    radial-gradient(ellipse at 50% 0%, #3300ff 0% 3%, transparent 4%) 10px 10px,
+    radial-gradient(circle at 50% 50%, #00ffcc 0% 1%, #ff00cc 2% 3%, #3300ff 4% 5%, transparent 6%) 20px 20px,
+    repeating-linear-gradient(45deg, #0a0a0f, #0a0a0f 10px, #111118 10px, #111118 20px);
+  background-size: 50px 50px, 50px 50px, 40px 40px, 60px 60px, 100% 100%;
+  animation: shift 15s linear infinite;
+  opacity: .6;
+}
+
+@keyframes shift {
+  0% { background-position: 0 0, 0 0, 10px 10px, 20px 20px, 0 0; }
+  100% { background-position: 50px 50px, -50px -50px, 60px 60px, 80px 80px, 0 0; }
+}
+
+/* Scanline overlay */
+.scanlines {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  background: repeating-linear-gradient(
+    0deg, transparent, transparent 2px, rgba(0,0,0,.04) 2px, rgba(0,0,0,.04) 4px
+  );
+  pointer-events: none;
+}
+
+/* Main container */
+.main {
+  position: relative;
+  z-index: 2;
+  max-width: 800px;
+  margin: 0 auto;
+  padding: 2rem 1.5rem;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+/* Hero */
+.hero {
+  text-align: center;
+  padding: 4rem 0 2rem;
+}
+.hero-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: .5rem;
+  padding: .4rem 1rem;
+  border-radius: 20px;
+  font-size: .6rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: .08em;
+  background: rgba(0,255,204,.08);
+  color: var(--teal);
+  border: 1px solid rgba(0,255,204,.2);
+  margin-bottom: 1.5rem;
+  font-family: var(--pixel);
+}
+.hero-badge .dot {
+  width: 6px; height: 6px;
+  border-radius: 50%;
+  background: var(--green);
+  animation: pulse 2s infinite;
+}
+@keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.3} }
+
+.hero h1 {
+  font-family: var(--pixel);
+  font-size: 1.5rem;
+  color: #fff;
+  letter-spacing: .02em;
+  line-height: 1.8;
+  margin-bottom: 1rem;
+  text-shadow: 0 0 30px rgba(0,255,204,.2), 0 0 60px rgba(255,0,204,.1);
+}
+.hero h1 .accent {
+  background: linear-gradient(135deg, var(--teal), var(--pink), var(--blue));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+.hero p {
+  font-size: .9rem;
+  color: var(--dim);
+  max-width: 480px;
+  margin: 0 auto;
+  line-height: 1.6;
+}
+
+/* Pixel button */
+.pixel-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .5rem;
+  padding: .85rem 2rem;
+  font-family: var(--pixel);
+  font-size: .65rem;
+  color: #fff;
+  background: linear-gradient(135deg, var(--pink), var(--blue), var(--teal));
+  background-size: 200% 200%;
+  animation: gradShift 3s ease infinite;
+  border: none;
+  cursor: pointer;
+  text-transform: uppercase;
+  letter-spacing: .04em;
+  transition: all .2s;
+  clip-path: polygon(
+    8px 0, calc(100% - 8px) 0, 100% 8px, 100% calc(100% - 8px),
+    calc(100% - 8px) 100%, 8px 100%, 0 calc(100% - 8px), 0 8px
+  );
+  text-decoration: none;
+}
+@keyframes gradShift {
+  0% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
+}
+.pixel-btn:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 30px rgba(255,0,204,.3), 0 0 20px rgba(0,255,204,.2);
+  filter: brightness(1.1);
+}
+.pixel-btn:active { transform: translateY(0); }
+
+/* CTA section */
+.cta {
+  margin: 2rem 0;
+  display: flex;
+  gap: 1rem;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+/* Card */
+.card {
+  background: rgba(18,19,26,.85);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 1.5rem;
+  width: 100%;
+  margin-bottom: 1.25rem;
+  transition: .2s;
+  position: relative;
+  overflow: hidden;
+  backdrop-filter: blur(12px);
+}
+.card:hover { border-color: var(--border2); }
+.card::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 2px;
+  background: linear-gradient(90deg, var(--pink), var(--teal), var(--blue));
+  opacity: 0;
+  transition: .2s;
+}
+.card:hover::before { opacity: 1; }
+
+.card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 1rem;
+}
+.card-header h2 {
+  font-family: var(--pixel);
+  font-size: .65rem;
+  color: #fff;
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+}
+
+/* Key checker */
+.checker-input {
+  display: flex;
+  gap: .5rem;
+  margin-bottom: 1rem;
+}
+.checker-input input {
+  flex: 1;
+  padding: .65rem .85rem;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  color: var(--text);
+  font-family: var(--mono);
+  font-size: .82rem;
+  outline: none;
+  transition: .2s;
+}
+.checker-input input:focus {
+  border-color: var(--teal);
+  box-shadow: 0 0 0 3px rgba(0,255,204,.1);
+}
+.checker-input button {
+  padding: .65rem 1.2rem;
+  font-family: var(--pixel);
+  font-size: .55rem;
+  color: #fff;
+  background: linear-gradient(135deg, var(--pink), var(--blue));
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: .2s;
+  text-transform: uppercase;
+}
+.checker-input button:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 4px 15px rgba(255,0,204,.3);
+}
+
+/* Status result */
+.status-result {
+  display: none;
+  animation: fadeIn .3s ease;
+}
+@keyframes fadeIn { from { opacity:0; transform:translateY(8px); } to { opacity:1; transform:translateY(0); } }
+
+.status-header {
+  display: flex;
+  align-items: center;
+  gap: .75rem;
+  margin-bottom: 1rem;
+  padding-bottom: .75rem;
+  border-bottom: 1px solid var(--border);
+}
+.status-dot {
+  width: 10px; height: 10px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+.status-dot.active { background: var(--green); box-shadow: 0 0 10px rgba(34,197,94,.5); }
+.status-dot.stopped { background: var(--red); box-shadow: 0 0 10px rgba(239,68,68,.5); }
+.status-label {
+  font-family: var(--pixel);
+  font-size: .6rem;
+  color: #fff;
+  text-transform: uppercase;
+}
+.status-badge {
+  font-family: var(--pixel);
+  font-size: .45rem;
+  padding: .2rem .5rem;
+  border-radius: 4px;
+  font-weight: 600;
+  text-transform: uppercase;
+}
+.status-badge.admin {
+  background: rgba(168,85,247,.15);
+  color: var(--purple);
+  border: 1px solid rgba(168,85,247,.3);
+}
+.status-badge.unlimited {
+  background: rgba(0,255,204,.1);
+  color: var(--teal);
+  border: 1px solid rgba(0,255,204,.2);
+}
+.status-badge.limited {
+  background: rgba(234,179,8,.1);
+  color: #eab308;
+  border: 1px solid rgba(234,179,8,.2);
+}
+
+/* Usage grid */
+.usage-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: .5rem;
+  margin-bottom: .75rem;
+}
+.usage-item {
+  padding: .75rem;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  text-align: center;
+}
+.usage-item .label {
+  font-size: .6rem;
+  color: var(--dim);
+  text-transform: uppercase;
+  letter-spacing: .04em;
+  margin-bottom: .3rem;
+  font-family: var(--pixel);
+}
+.usage-item .value {
+  font-size: 1.1rem;
+  font-weight: 700;
+  color: #fff;
+  font-family: var(--mono);
+}
+.usage-item .value.teal { color: var(--teal); }
+.usage-item .value.pink { color: var(--pink); }
+.usage-item .value.purple { color: var(--purple); }
+
+/* Models */
+.models-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: .5rem;
+}
+.model-chip {
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+  padding: .6rem .85rem;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  font-family: var(--mono);
+  font-size: .78rem;
+  color: var(--text);
+  transition: .2s;
+}
+.model-chip:hover {
+  border-color: var(--teal);
+  background: rgba(0,255,204,.05);
+}
+.model-chip .dot {
+  width: 6px; height: 6px;
+  border-radius: 50%;
+  background: var(--teal);
+  flex-shrink: 0;
+}
+
+/* Error */
+.error-msg {
+  display: none;
+  padding: .6rem .85rem;
+  background: var(--red-dim);
+  border: 1px solid rgba(239,68,68,.2);
+  border-radius: 8px;
+  color: var(--red);
+  font-size: .82rem;
+  margin-bottom: .75rem;
+  animation: fadeIn .3s ease;
+}
+
+/* Contact */
+.contact {
+  text-align: center;
+  padding: 2rem 0;
+  margin-top: auto;
+}
+.contact p {
+  font-size: .82rem;
+  color: var(--dim);
+  margin-bottom: .75rem;
+}
+.contact a {
+  display: inline-flex;
+  align-items: center;
+  gap: .5rem;
+  font-family: var(--pixel);
+  font-size: .55rem;
+  color: var(--teal);
+  text-decoration: none;
+  padding: .6rem 1.2rem;
+  border: 1px solid rgba(0,255,204,.3);
+  border-radius: 8px;
+  background: rgba(0,255,204,.05);
+  transition: .2s;
+}
+.contact a:hover {
+  background: rgba(0,255,204,.12);
+  border-color: var(--teal);
+  box-shadow: 0 0 20px rgba(0,255,204,.15);
+}
+
+.footer {
+  text-align: center;
+  padding: 1.5rem 0;
+  font-size: .55rem;
+  color: var(--dim2);
+  font-family: var(--pixel);
+}
+
+/* Responsive */
+@media (max-width: 640px) {
+  .hero h1 { font-size: 1rem; }
+  .main { padding: 1rem; }
+  .models-grid { grid-template-columns: 1fr; }
+  .usage-grid { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+<body>
+
+<div class="cyber-bg"></div>
+<div class="scanlines"></div>
+
+<div class="main">
+
+  <!-- Hero -->
+  <div class="hero">
+    <div class="hero-badge">
+      <span class="dot"></span>
+      API Online
+    </div>
+    <h1><span class="accent">Claude</span> Unlimited API</h1>
+    <p>Full access to Claude models with no rate limits. Powered by enterprise-grade infrastructure.</p>
+  </div>
+
+  <!-- CTA -->
+  <div class="cta">
+    <a href="https://t.me/GhostMarshal" class="pixel-btn" target="_blank" rel="noopener">
+      Contact for Access
+    </a>
+  </div>
+
+  <!-- Key Status Checker -->
+  <div class="card">
+    <div class="card-header">
+      <h2>&#x1F511; Check Your Key Status</h2>
+    </div>
+    <div class="checker-input">
+      <input type="text" id="keyInput" placeholder="Enter your API key..." autocomplete="off">
+      <button onclick="checkKey()">Check</button>
+    </div>
+    <div class="error-msg" id="errorMsg"></div>
+    <div class="status-result" id="statusResult">
+      <div class="status-header">
+        <span class="status-dot" id="statusDot"></span>
+        <span class="status-label" id="statusLabel">—</span>
+        <span class="status-badge unlimited" id="limitBadge" style="display:none">UNLIMITED</span>
+        <span class="status-badge admin" id="adminBadge" style="display:none">ADMIN</span>
+      </div>
+      <div class="usage-grid">
+        <div class="usage-item">
+          <div class="label">Limit</div>
+          <div class="value teal" id="limitValue">—</div>
+        </div>
+        <div class="usage-item">
+          <div class="label">Total Requests</div>
+          <div class="value pink" id="totalRequests">0</div>
+        </div>
+        <div class="usage-item">
+          <div class="label">Last Used</div>
+          <div class="value purple" id="lastUsed">Never</div>
+        </div>
+      </div>
+      <div id="modelsInfo" style="font-size:.78rem;color:var(--dim);margin-top:.5rem"></div>
+    </div>
+  </div>
+
+  <!-- Models -->
+  <div class="card">
+    <div class="card-header">
+      <h2>&#x1F9E0; Available Models</h2>
+    </div>
+    <div class="models-grid" id="modelsGrid">
+      <div style="color:var(--dim);font-size:.82rem">Loading...</div>
+    </div>
+  </div>
+
+  <!-- Contact -->
+  <div class="contact">
+    <p>Need access? Reach out on Telegram</p>
+    <a href="https://t.me/GhostMarshal" target="_blank" rel="noopener">
+      &#x1F4E8; t.me/GhostMarshal
+    </a>
+  </div>
+
+  <div class="footer">Claude Unlimited API &copy; 2026</div>
+
+</div>
+
+<script>
+async function loadModels() {
+  try {
+    const r = await fetch('/api/models');
+    const d = await r.json();
+    const grid = document.getElementById('modelsGrid');
+    if (d.models && d.models.length) {
+      grid.innerHTML = d.models.map(m =>
+        `<div class="model-chip"><span class="dot"></span>${m}</div>`
+      ).join('');
+    } else {
+      grid.innerHTML = '<div style="color:var(--dim);font-size:.82rem">No models available</div>';
+    }
+  } catch {
+    document.getElementById('modelsGrid').innerHTML = '<div style="color:var(--dim);font-size:.82rem">Failed to load models</div>';
+  }
+}
+
+async function checkKey() {
+  const key = document.getElementById('keyInput').value.trim();
+  const errorEl = document.getElementById('errorMsg');
+  const resultEl = document.getElementById('statusResult');
+
+  errorEl.style.display = 'none';
+  resultEl.style.display = 'none';
+
+  if (!key) {
+    errorEl.textContent = 'Please enter an API key';
+    errorEl.style.display = 'block';
+    return;
+  }
+
+  try {
+    const r = await fetch('/api/key-status', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ key })
+    });
+
+    if (!r.ok) {
+      const d = await r.json();
+      errorEl.textContent = d.error || 'Invalid API key';
+      errorEl.style.display = 'block';
+      return;
+    }
+
+    const d = await r.json();
+
+    // Status dot
+    const dot = document.getElementById('statusDot');
+    dot.className = 'status-dot ' + d.status;
+
+    // Status label
+    document.getElementById('statusLabel').textContent =
+      d.status === 'active' ? 'Active' : 'Stopped';
+
+    // Badges
+    const limitBadge = document.getElementById('limitBadge');
+    const adminBadge = document.getElementById('adminBadge');
+    if (d.is_admin) {
+      adminBadge.style.display = 'inline-block';
+    } else {
+      adminBadge.style.display = 'none';
+    }
+    // Show type badge
+    if (d.type === 'public') {
+      limitBadge.textContent = 'PUBLIC KEY';
+      limitBadge.className = 'status-badge unlimited';
+      limitBadge.style.display = 'inline-block';
+    } else if (d.type === 'mistral') {
+      limitBadge.style.display = 'none';
+    } else if (d.limit === 'Unlimited') {
+      limitBadge.textContent = 'UNLIMITED';
+      limitBadge.className = 'status-badge unlimited';
+      limitBadge.style.display = 'inline-block';
+    } else {
+      limitBadge.style.display = 'none';
+    }
+
+    // Usage
+    document.getElementById('limitValue').textContent = d.limit || '—';
+    document.getElementById('totalRequests').textContent = (d.total_requests || 0).toLocaleString();
+
+    // Rate limits
+    const rpm = d.rate_limit_rpm || 0;
+    const rpd = d.rate_limit_rpd || 0;
+    if (rpm > 0 || rpd > 0) {
+      limitBadge.textContent = rpm + ' RPM / ' + rpd + ' RPD';
+      limitBadge.className = 'status-badge limited';
+      limitBadge.style.display = 'inline-block';
+      document.getElementById('limitValue').textContent = rpm + ' RPM';
+    }
+
+    // Last used
+    const lastUsed = document.getElementById('lastUsed');
+    if (d.last_used) {
+      const diff = Date.now() - new Date(d.last_used).getTime();
+      if (diff < 60000) lastUsed.textContent = 'Just now';
+      else if (diff < 3600000) lastUsed.textContent = Math.floor(diff/60000) + 'm ago';
+      else if (diff < 86400000) lastUsed.textContent = Math.floor(diff/3600000) + 'h ago';
+      else lastUsed.textContent = Math.floor(diff/86400000) + 'd ago';
+    } else {
+      lastUsed.textContent = 'Never';
+    }
+
+    // Models info
+    const modelsInfo = document.getElementById('modelsInfo');
+    if (d.allowed_models && d.allowed_models.length) {
+      modelsInfo.textContent = 'Allowed models: ' + d.allowed_models.join(', ');
+    } else {
+      modelsInfo.textContent = 'All models available';
+    }
+
+    resultEl.style.display = 'block';
+  } catch (e) {
+    errorEl.textContent = 'Network error — please try again';
+    errorEl.style.display = 'block';
+  }
+}
+
+// Enter key to check
+document.getElementById('keyInput').addEventListener('keydown', e => {
+  if (e.key === 'Enter') checkKey();
+});
+
+// Init
+loadModels();
+</script>
+</body>
+</html>

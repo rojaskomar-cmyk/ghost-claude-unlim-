@@ -1,0 +1,11 @@
+services:
+  mistral-anthropic-gateway:
+    build:
+      context: ..
+      dockerfile: DEPLOY/Dockerfile
+    env_file:
+      - ../.env
+    ports:
+      - "${GATEWAY_PORT:-4000}:${GATEWAY_PORT:-4000}"
+    restart: unless-stopped
+

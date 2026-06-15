@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Login — Claude Unlimited API</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&family=Gochi+Hand&display=swap');
+
+:root {
+  --bg: #0a0a0a;
+  --surface: #111113;
+  --border: #1e1e24;
+  --border2: #2a2d35;
+  --text: #d4d4d8;
+  --dim: #71717a;
+  --accent: #5cdb95;
+  --accent2: #379683;
+  --accent-glow: rgba(92,219,149,.12);
+  --pink: #ff6b9d;
+  --radius: 4px;
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+  font-family: 'VT323', monospace;
+  background: var(--bg);
+  color: var(--text);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 100vh;
+  padding: 1rem;
+  overflow: hidden;
+}
+
+/* Scanline overlay */
+body::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background: repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(0,0,0,.02) 2px, rgba(0,0,0,.02) 4px);
+  pointer-events: none;
+  z-index: 9999;
+}
+
+/* Background grid */
+.bg-grid {
+  position: fixed;
+  inset: 0;
+  background-image:
+    linear-gradient(rgba(92,219,149,.03) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(92,219,149,.03) 1px, transparent 1px);
+  background-size: 40px 40px;
+  pointer-events: none;
+}
+
+.orb {
+  position: fixed;
+  border-radius: 50%;
+  filter: blur(80px);
+  pointer-events: none;
+  opacity: .15;
+}
+.orb-1 { width: 300px; height: 300px; background: var(--accent); top: -80px; left: -80px; }
+.orb-2 { width: 250px; height: 250px; background: var(--pink); bottom: -80px; right: -80px; }
+
+.card {
+  background: var(--surface);
+  border: 2px solid var(--border);
+  box-shadow: 6px 6px 0 rgba(0,0,0,.5);
+  padding: 2.5rem;
+  width: 100%;
+  max-width: 400px;
+  position: relative;
+  z-index: 1;
+}
+
+.logo-row {
+  display: flex;
+  align-items: center;
+  gap: .75rem;
+  margin-bottom: 1.75rem;
+}
+
+.logo {
+  width: 40px;
+  height: 40px;
+  background: var(--accent);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: 'Press Start 2P', monospace;
+  font-size: .55rem;
+  color: var(--bg);
+  box-shadow: 3px 3px 0 var(--accent2);
+}
+
+h1 {
+  font-family: 'Press Start 2P', monospace;
+  font-size: .65rem;
+  color: var(--accent);
+  text-shadow: 0 0 10px rgba(92,219,149,.3);
+  letter-spacing: 1px;
+}
+
+.sub {
+  font-size: 1.2rem;
+  color: var(--dim);
+  margin-bottom: 1.75rem;
+}
+
+label {
+  display: block;
+  font-family: 'Press Start 2P', monospace;
+  font-size: .4rem;
+  color: var(--dim);
+  margin-bottom: .3rem;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+}
+
+input {
+  width: 100%;
+  padding: .55rem .7rem;
+  background: var(--bg);
+  border: 2px solid var(--border);
+  color: var(--text);
+  font-family: 'VT323', monospace;
+  font-size: 1.15rem;
+  outline: none;
+  margin-bottom: 1rem;
+  transition: .15s ease;
+}
+
+input:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px var(--accent-glow);
+}
+
+.pixel-btn {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: none;
+  transform: rotate(-1deg);
+  transform-origin: center;
+  font-family: 'Gochi Hand', cursive;
+  text-decoration: none;
+  font-size: 18px;
+  cursor: pointer;
+  padding-bottom: 3px;
+  border-radius: 5px;
+  box-shadow: 0 3px 0 var(--accent2);
+  transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+  background-color: var(--accent);
+  margin-top: .5rem;
+}
+
+.pixel-btn span {
+  background: #f1f5f8;
+  display: block;
+  padding: 0.6rem 1.5rem;
+  border-radius: 5px;
+  border: 2px solid var(--accent2);
+  color: #0a0a0a;
+  font-weight: 600;
+  text-align: center;
+}
+
+.pixel-btn:hover {
+  transform: rotate(0deg) translateY(-2px);
+  box-shadow: 0 5px 0 var(--accent2);
+}
+
+.pixel-btn:active {
+  transform: translateY(3px);
+  padding-bottom: 0px;
+  box-shadow: 0 0 0 var(--accent2);
+  outline: 0;
+}
+
+.error {
+  color: var(--pink);
+  font-size: 1rem;
+  margin-bottom: .75rem;
+  display: none;
+  background: rgba(255,107,157,.08);
+  padding: .5rem .75rem;
+  border: 1px solid rgba(255,107,157,.2);
+}
+
+.back-link {
+  display: block;
+  text-align: center;
+  margin-top: 1.25rem;
+  font-size: 1.05rem;
+  color: var(--dim);
+  text-decoration: none;
+}
+
+.back-link:hover {
+  color: var(--accent);
+}
+</style>
+</head>
+<body>
+<div class="bg-grid"></div>
+<div class="orb orb-1"></div>
+<div class="orb orb-2"></div>
+
+<div class="card">
+  <div class="logo-row">
+    <div class="logo">CU</div>
+    <h1>ADMIN LOGIN</h1>
+  </div>
+  <p class="sub">Sign in to access the admin panel</p>
+  <div id="err" class="error"></div>
+  <form id="form">
+    <label for="user">Username</label>
+    <input id="user" type="text" autocomplete="username" required placeholder="Enter username">
+    <label for="pass">Password</label>
+    <input id="pass" type="password" autocomplete="current-password" required placeholder="Enter password">
+    <button type="submit" class="pixel-btn"><span>Sign In</span></button>
+  </form>
+  <a href="/" class="back-link">&larr; Back to Home</a>
+</div>
+
+<script>
+document.getElementById('form').addEventListener('submit', async e => {
+  e.preventDefault();
+  const err = document.getElementById('err');
+  err.style.display = 'none';
+  try {
+    const r = await fetch('/api/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        username: document.getElementById('user').value,
+        password: document.getElementById('pass').value
+      })
+    });
+    if (!r.ok) {
+      const d = await r.json();
+      err.textContent = d.error || 'Login failed';
+      err.style.display = 'block';
+      return;
+    }
+    window.location.href = '/dashboard';
+  } catch (x) {
+    err.textContent = 'Network error';
+    err.style.display = 'block';
+  }
+});
+</script>
+</body>
+</html>
